@@ -2,7 +2,9 @@
 
 讓主代理透過 `AGENTS.md` 的一句提示，讀取個人全域 skill，主動委派可獨立完成且可驗證的子任務。策略以達到品質要求為優先，再兼顧總用量與完成時間。
 
-`gpt-6-astra` 是為 GPT-6 Astra 主代理設計的設定版本。實際主代理與其推理強度由使用者在 Codex 選擇。
+[GPT-6.2 Astra 版](gpt-6.2-astra/skills/delegate/SKILL.md) 使用 Sol 6.2 與 Terra 6.1 子代理，推理強度固定為 `medium`。安裝此版時，複製 `gpt-6.2-astra/skills/delegate`，並加入[該版的全域入口句](gpt-6.2-astra/AGENTS.md)。模型比較見[基準表](gpt-6.2-astra/skills/delegate/references/benchmarks.md)。
+
+以下為 `gpt-6-astra` 版本的設定與安裝範例。實際主代理與其推理強度由使用者在 Codex 選擇。
 
 ## 檔案
 
