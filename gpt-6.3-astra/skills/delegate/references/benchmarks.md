@@ -2,9 +2,9 @@
 
 The project owner supplied these figures. Differences are reported as supplied and can vary by 0.1 from subtraction of the displayed scores.
 
-At medium effort, Sol has the lowest listed cost index (47.1) and leads Astra by 3.0 points on Frontier Code 2.0. Astra leads on the other seven medium benchmarks, including both terminal benchmarks. This supports assigning scoped coding work to Sol and keeping complex investigations with Astra. Actual savings depend on handoff, review, and retry costs.
+At medium effort, Sol leads Astra by 3.0 points on Frontier Code 2.0. Astra leads on the other seven benchmarks, including both terminal benchmarks. For independent work, weigh the benchmarks closest to the task. When both workers meet the quality requirements, Sol's lower cost index (47.1 vs. 56.8) favors it as the default.
 
-At max effort, Astra leads on 35 of 39 benchmarks. Use the medium results to judge the configured worker. For example, the Frontier Code 2.0 lead changes hands between efforts.
+At max effort, Astra leads on 35 of 39 benchmarks. Both workers run at medium, where rankings can differ, as on Frontier Code 2.0. These comparisons measure model performance. Whether delegation improves the outcome also depends on context transfer, review, and integration costs.
 
 ## 8 benchmarks at medium
 
