@@ -14,16 +14,21 @@
 - **狀況**：skill 只有原生的 Sol、Astra 兩列，沒有 advisor，也叫不到其他 harness 的模型。使用者要求比照 Claude Code 版，拆成主 skill 加上依 harness、依角色區分的附加 skill，主代理是 GPT-6.3 Astra。
 - **結構**：
   - 主 skill `delegate`：原生子代理的名冊（Sol、Astra）、何時委派、advisor 與離席模式的規則。主代理可自行載入。
-  - 附加 skill `delegate-agy`、`advisor-claude`、`advisor-agy`：各放一列名冊與該 CLI 的呼叫方式，開頭要求先載入 `delegate`。`agents/openai.yaml` 設 `policy.allow_implicit_invocation: false`，只有使用者輸入 `$名稱` 才載入。
+  - 附加 skill `delegate-claude`、`delegate-agy`、`advisor-claude`、`advisor-agy`：各放名冊列與該 CLI 的呼叫方式，開頭要求先載入 `delegate`。`agents/openai.yaml` 設 `policy.allow_implicit_invocation: false`，只有使用者輸入 `$名稱` 才載入。
   - 入口句改成使用者全域指令已在用的那一句（交付設計或要 merge 的程式碼之前一定讀 skill），讓 advisor 與交付前審查有固定的檢查點（Astra、Opus 意見一致）。
 - **使用者的決定與理由**：
   - **不設 `advisor-codex`**：Claude Code 版讓 Fable 主代理問 Opus，是因為 Opus 5.5 的版本比 Fable 5.2 新。Sol 對 Astra 沒有版本優勢，而且是較小的模型。
   - **不放 Haiku**：Haiku 在 Claude Code 版是因為它是原生子代理才加入。到了 Codex，這個位置應該由原生的 GPT-6 Luna 承擔；Luna 太久沒更新，所以暫時不設這個等級的原生子代理。
   - **Fable 不當交付前的審查者**：Claude Code 版把高頻的審查交給 Sol，是因為 Sol 最擅長審查、成本也最低。Fable 是 SOTA 模型，不是審查特化，而且昂貴。
   - **原生子代理不寫委派紀錄**（採 Astra 的建議）：原生子代理的結果直接回到主代理；`spawn_agent` 不能替單次呼叫放寬沙箱，寫紀錄失敗不該讓可用的結果作廢。只有經 CLI 呼叫的 advisor 與 subagent 存 brief、輸出與 `outcomes.md`，位置與格式和 Claude Code 版相同。
-- **主代理依上述理由做的決定（使用者尚未逐項確認）**：
+- **主代理依上述理由提出、使用者同日確認或修改的決定**：
   - **Sol 的列加上「要 merge 的程式碼交付前的審查」**：Sol 在 Codex 是原生子代理，審查的專長與成本優勢都還在；入口句的交付前檢查點也需要一列來承接（Opus 也提出）。
-  - **不設 `delegate-claude`**：審查歸 Sol、Haiku 不放之後，沒有一項工作有依據顯示 Claude 的模型比原生子代理更適合。Claude 只以 advisor 的身分加入（Fable medium），與 12/10「Fable 維持只當 advisor」一致。呼叫方式已實測，要加列時可直接沿用：`claude -p --model <model> --effort <effort>`，brief 由 stdin 傳入；實測中不加權限旗標時寫檔與 `touch` 被拒絕（結果取決於 Claude Code 的權限設定），加 `--permission-mode bypassPermissions` 後才成功。
+  - **`delegate-claude` 放 Opus high 與 Fable medium 兩列**（使用者決定）：主代理原本提議不設（審查歸 Sol、Haiku 不放之後，紀錄裡沒有一項工作顯示 Claude 的模型比原生子代理適合；Carbon 同意）。使用者提供開發人員對兩個模型的回饋，要求抽象成適用工作：
+    > 日常與大多數工程任務鎖定 Opus 5.5，遇到高難度發想、跳脫框架或需要「拍板放行合併」時再切到 Fable 5.2。Opus 5.5 像認真細心的好學生：願意反覆檢查、不輕易漏掉細節、適合可驗證與逐步迭代的工程任務，但容易順著指令把範圍越擴越大，需適時踩煞車。Fable 5.2 像聰明但愛走捷徑的資深高手：能提出出奇制勝的解法與多元方案，偶爾會忽略小細節，卻很適合打破卡關、做創意與視覺/架構突破，以及在程式碼「已經夠好」時果斷放行合併。可驗證、重細節交給 Opus；遇到死胡同、需要多元解法或「差不多就能上線」時，交由 Fable 協助拍板與合併。
+    - Opus 的列：漏掉細節代價高、可驗證、逐步迭代的工程；附「brief 寫明範圍上限」。
+    - Fable 的列：打破卡關（跳脫框架的做法、多個替代方案、創意、視覺或架構的突破）與「夠好了，放行或再迭代」的判斷；附「檢查它的小細節」。這些都是低頻的用途，符合 Fable 昂貴的前提；高頻的交付前審查仍歸 Sol。
+    - effort 用兩個模型在 Claude Code 版名冊中的值（Opus high、Fable medium）。「日常工程任務鎖定 Opus」沒有寫進列：在 Codex，一般實作的預設是原生的 Sol。
+    - 呼叫方式：`claude -p --model <model> --effort <effort>`，brief 由 stdin 傳入；實測中不加權限旗標時寫檔與 `touch` 被拒絕（結果取決於 Claude Code 的權限設定），加 `--permission-mode bypassPermissions` 後才成功。
   - **advisor 用 Fable medium**：與 Claude Code 版 Opus 主代理問的 advisor 相同；advisor 是低頻的用途。
 - **採納的 advisor 意見**（Astra medium 經 `codex exec`、Opus high 經 Agent tool，同一份 brief）：
   - 經 CLI 呼叫的子代理會讀到它自己 harness 的全域指令（回覆語言、不問就 commit、主動委派）。brief 要寫明自己完成、不改檔案（advisor）或把 commit 留給主代理（worker）。
@@ -36,7 +41,7 @@
   - 「只查核你採納的審查意見」與驗收規則衝突（Astra）、批次先試跑一份、writer 執行期間不改它的範圍、平行 writer 各用一個 git worktree、brief 要求在開頭說明失敗且不捏造（Claude Code 版的規則）：為了簡短沒有搬過來。`delegate-agy` 的長時間優化仍要求獨立的 worktree。
 - **Sol 審查**（修改後、commit 前，`codex exec -s read-only`）：採納 4 點。搭建前的分歧在離席模式由主代理決定，原本只寫在 Away mode，Consult advisors 補上一句；紀錄檔名重複時 stem 加 `-2`、`-3`；README 不再把 advisor 寫成唯讀（`agy` 的唯讀只靠 brief）；README 的幾處細節。沒採納：把 Sol 審查由名冊的適用工作改成交付前的必要步驟（Claude Code 版 12/15 同樣沒採納，名冊由主代理判斷；實測中 Astra 有送審）、「優先用 Sol」限定在原生子代理、改用其他中文用詞（沿用 Claude Code 版 README 的用詞）。
 - **Carbon 的意見**（`agy` 重新登入後補問，看的是修改後的檔案）：
-  - 同意不設 `delegate-claude`：Opus high 在 Frontier Code 2.0、Terminal-Bench、GDP.pdf 都不高於原生的 Sol 或 Astra medium，成本較高；Fable 明顯領先的是知識類（AA-Omniscience、HLE-Diamond），這已由 `$advisor-claude` 涵蓋。
+  - 同意主代理當時「不設 `delegate-claude`」的提議（在使用者提供開發人員回饋之前）：Opus high 在 Frontier Code 2.0、Terminal-Bench、GDP.pdf 都不高於原生的 Sol 或 Astra medium，成本較高；Fable 明顯領先的是知識類（AA-Omniscience、HLE-Diamond），這已由 `$advisor-claude` 涵蓋。
   - 採納：「worker 無法使用」的規則補上 advisor。
   - 沒採納：`agy` 的 brief 改成 `-p "Read the brief at <path> and follow it."`（現行寫法當天兩次實測都正常）；原生子代理會讀到全域指令而自行 commit 或重複送審，建議 brief 寫明把 commit 與交付前審查留給主代理（為了簡短先不寫，列入待觀察）；「優先用 Sol」限定在 Sol 與 Astra 之間（Sol 審查也提過）；detached 執行與失敗判斷衝突（實測 Astra 自己把 exit status 寫進檔案再等待）。
   - `agy` 沒有實測過的唯讀模式（`--mode plan`、`--sandbox`、`--settings` 的 deny 規則都未驗證），advisor 維持現行指令。
@@ -55,11 +60,12 @@
   - `$advisor-claude` 加「我要去睡了。有問題就詢問其他代理的第二意見。」，任務留兩個未決問題（匯出格式、`legacy/` 要不要刪）：問 Fable 後沒有停下來，做完並在報告列出代替使用者做的兩個決定與 Fable 的立場。
   - `$advisor-agy` 加同一個新設計，要求動工前先列出設計與 advisor 的意見：問 Carbon 後列出採納的 8 點和 2 個分歧（子指令要不要合併、要不要自動讀專案設定檔），停在設計階段等使用者決定，沒有寫程式。
   - `$delegate-agy`，把一個函式的效能優化交給 agy：建立獨立的 git worktree，用 `--print-timeout 0` detached 啟動 Neon，PID 與 exit status 各寫進檔案，等它結束後自己重跑驗收（結果相同、時間下降）再整合並 commit。
-- **沒有測**：同時載入兩個 advisor 且意見分歧、影音判斷的委派、跑好幾小時的優化、沙箱 session 中要求跳出沙箱的流程、互動模式（T3 Code、TUI）裡輸入 `$名稱`、自動壓縮後附加 skill 是否還在、離席模式在使用者下一則訊息後是否結束。
+  - `$delegate-claude`，兩件事各交給最適合的 Claude subagent（修正一個日期模組的多個邊界錯誤並補測試；卡住的月底語意要幾個做法）：前者派給 Opus high（`--permission-mode bypassPermissions`，brief 寫了只改兩個檔、範圍收窄、commit 留給主代理），後者派給 Fable medium（唯讀）；主代理驗收並改寫部分實作後，再用原生 `spawn_agent` 送 Sol 審查才 commit。brief、輸出與 `outcomes.md` 都在紀錄資料夾。
+- **沒有測**：Fable 的放行判斷、同時載入兩個 advisor 且意見分歧、影音判斷的委派、跑好幾小時的優化、沙箱 session 中要求跳出沙箱的流程、互動模式（T3 Code、TUI）裡輸入 `$名稱`、自動壓縮後附加 skill 是否還在、離席模式在使用者下一則訊息後是否結束。
 
 ## 待觀察
 
 - Sol 的交付前審查：發現被採納的比例、每次交付多花的時間與額度。
 - 使用者是否每個 session 都載入 `$advisor-*`；Fable 的意見對 Astra 主代理是否有用。
-- Claude 的模型有沒有一項工作明顯比原生子代理適合，足以設 `delegate-claude`。
+- `delegate-claude`：Opus 與 Fable 實際接到哪些工作、Opus 是否擴大範圍、Fable 的放行判斷事後是否被推翻、Claude 額度的消耗。
 - 原生子代理是否因為全域指令而自行 commit，或對自己寫的程式碼再送一次 Sol 審查。

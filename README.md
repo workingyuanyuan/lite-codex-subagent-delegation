@@ -9,7 +9,7 @@
 | | Subagents：接委派的工作 | Advisor：給第二意見 |
 | --- | --- | --- |
 | Codex（原生子代理） | 主 skill `delegate`，一律可用 | 不設 |
-| Claude Code CLI | 不設 | `$advisor-claude` |
+| Claude Code CLI | `$delegate-claude` | `$advisor-claude` |
 | Antigravity CLI `agy`（Gemini） | `$delegate-agy` | `$advisor-agy` |
 
 Advisor 平常在搭建前給第二意見，分歧由使用者決定。使用者說自己不在電腦前或要去睡了，主代理才進入離席模式：不再停下來問使用者，有問題改問 advisor，代替使用者決定，把任務做完。
@@ -27,6 +27,9 @@ gpt-6.3-astra/                  目前的版本
       SKILL.md
       references/
         benchmarks.md
+    delegate-claude/            附加 skill：Claude Code CLI 的 subagents
+      SKILL.md
+      agents/openai.yaml
     delegate-agy/               附加 skill：agy 的 subagent
       SKILL.md
       agents/openai.yaml
@@ -43,7 +46,7 @@ gpt-6-astra/                    之前的版本
 - [AGENTS.md](gpt-6.3-astra/AGENTS.md)：加入個人全域指令的英文入口句。
 - [delegate/SKILL.md](gpt-6.3-astra/skills/delegate/SKILL.md)：英文委派策略、原生子代理的名冊與呼叫方式、advisor 與離席模式的規則。
 - [benchmarks.md](gpt-6.3-astra/skills/delegate/references/benchmarks.md)：Sol 與 Astra 的評測與成本比較。
-- [delegate-agy/SKILL.md](gpt-6.3-astra/skills/delegate-agy/SKILL.md)：agy subagent 的名冊列與 CLI 呼叫方式，其餘規則沿用 `delegate`。
+- [delegate-claude/SKILL.md](gpt-6.3-astra/skills/delegate-claude/SKILL.md)、[delegate-agy/SKILL.md](gpt-6.3-astra/skills/delegate-agy/SKILL.md)：subagents 的名冊列與 CLI 呼叫方式，其餘規則沿用 `delegate`。
 - [advisor-claude/SKILL.md](gpt-6.3-astra/skills/advisor-claude/SKILL.md)、[advisor-agy/SKILL.md](gpt-6.3-astra/skills/advisor-agy/SKILL.md)：advisor 的名冊列與 CLI 呼叫方式，規則在 `delegate` 的 Consult advisors 與 Away mode 兩節。
 - 各附加 skill 的 `agents/openai.yaml`：把 `allow_implicit_invocation` 設為 `false`，skill 不進主代理的 context，只有使用者輸入 `$名稱` 才載入。
 - [MODEL-SELECTION.md](gpt-6.3-astra/MODEL-SELECTION.md)：名冊與結構的決定、理由與實測紀錄。只在升級 skill 時讀，不安裝。
@@ -51,14 +54,14 @@ gpt-6-astra/                    之前的版本
 ## 前置需求
 
 - 主 skill 只需要 Codex（已驗證 codex-cli 0.178.0）。
-- `advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`（已驗證 1.5.32）。
+- `delegate-claude`、`advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`（已驗證 1.5.32）。
 - `claude` 和 `agy` 需要網路，也要寫入使用者的家目錄，在 Codex 的沙箱（`workspace-write`、`read-only`）裡無法執行。用附加 skill 的 session 要以 full access 執行，或在主代理要求時核准該指令跳出沙箱；`codex exec` 預設沒有人能核准，請加上 `-s danger-full-access`。
 
 ## 手動安裝
 
 ### 1. 複製 skill 資料夾
 
-將 `gpt-6.3-astra/skills/delegate` 整個資料夾複製到個人技能目錄；要用哪個附加 skill，就一併複製它的資料夾（`delegate-agy`、`advisor-claude`、`advisor-agy`），連同裡面的 `agents/openai.yaml`。依目前官方文件，位置如下：[Build skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)。
+將 `gpt-6.3-astra/skills/delegate` 整個資料夾複製到個人技能目錄；要用哪個附加 skill，就一併複製它的資料夾（`delegate-claude`、`delegate-agy`、`advisor-claude`、`advisor-agy`），連同裡面的 `agents/openai.yaml`。依目前官方文件，位置如下：[Build skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)。
 
 | 系統 | 個人技能目錄 |
 | --- | --- |
@@ -127,6 +130,13 @@ $advisor-claude
 | `gpt-6.3-astra` | `medium` | 需要進階推理、設計或實作的獨立工作，例如複雜的 3D 互動、子系統遷移、大幅度的模組重構、深入的技術調查 |
 
 Sol 能達到品質要求時優先用 Sol；Astra 的能力能明顯提升成果時才用 Astra。依據見[評測與成本比較](gpt-6.3-astra/skills/delegate/references/benchmarks.md)。
+
+`delegate-claude`（`claude -p`）：
+
+| 模型 | 推理強度 | 適用工作 |
+| --- | --- | --- |
+| `opus`（Claude Opus 5.5） | `high` | 漏掉細節代價高、可驗證、適合逐步迭代的細緻工程；brief 要寫明範圍上限，因為它容易把範圍越做越大 |
+| `fable`（Claude Fable 5.2） | `medium` | 打破卡關：跳脫框架的做法、多個替代方案、創意、視覺或架構上的突破；程式碼已經夠好時，判斷放行或再迭代；它的小細節要再檢查 |
 
 `delegate-agy`：
 
