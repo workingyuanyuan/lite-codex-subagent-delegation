@@ -51,7 +51,7 @@ gpt-6-astra/                    之前的版本
 ## 前置需求
 
 - 主 skill 只需要 Codex（已驗證 codex-cli 0.178.0）。
-- `advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`。
+- `advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`（已驗證 1.5.32）。
 - `claude` 和 `agy` 需要網路，也要寫入使用者的家目錄，在 Codex 的沙箱（`workspace-write`、`read-only`）裡無法執行。用附加 skill 的 session 要以 full access 執行，或在主代理要求時核准該指令跳出沙箱；`codex exec` 預設沒有人能核准，請加上 `-s danger-full-access`。
 
 ## 手動安裝
