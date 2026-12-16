@@ -1,0 +1,58 @@
+# delegate skill：名冊與結構的依據
+
+升級 skill 時才讀。這份檔案放在版本資料夾根目錄，不在 `skills/` 裡，安裝時不會被複製。Sol 與 Astra 的分數在 [benchmarks.md](skills/delegate/references/benchmarks.md)；Claude、Gemini 的分數與委派紀錄的回顧在 Claude Code 版的 `MODEL-SELECTION.md`。
+
+## 原則（使用者）
+
+- Codex 版 skill 的特色是簡短，這是照 OpenAI 的建議做的。新增規則前先問能不能不寫；Claude Code 版的規則不整段照搬。
+- Codex 自身的行為（工具、沙箱、等待指令）以 Astra 的意見為準：它跑在 Codex 上，最了解 Codex。
+- 跨 harness 的名冊列依模型的專長與成本決定，不是為了讓每個 harness 都有一列。
+- 成本看額度，不看價格。
+
+## 依 harness 與角色拆分（2026-12-16）
+
+- **狀況**：skill 只有原生的 Sol、Astra 兩列，沒有 advisor，也叫不到其他 harness 的模型。使用者要求比照 Claude Code 版，拆成主 skill 加上依 harness、依角色區分的附加 skill，主代理是 GPT-6.3 Astra。
+- **結構**：
+  - 主 skill `delegate`：原生子代理的名冊（Sol、Astra）、何時委派、advisor 與離席模式的規則。主代理可自行載入。
+  - 附加 skill `delegate-agy`、`advisor-claude`、`advisor-agy`：各放一列名冊與該 CLI 的呼叫方式，開頭要求先載入 `delegate`。`agents/openai.yaml` 設 `policy.allow_implicit_invocation: false`，只有使用者輸入 `$名稱` 才載入。
+  - 入口句改成使用者全域指令已在用的那一句（交付設計或要 merge 的程式碼之前一定讀 skill），讓 advisor 與交付前審查有固定的檢查點（Astra、Opus 意見一致）。
+- **使用者的決定與理由**：
+  - **不設 `advisor-codex`**：Claude Code 版讓 Fable 主代理問 Opus，是因為 Opus 5.5 的版本比 Fable 5.2 新。Sol 對 Astra 沒有版本優勢，而且是較小的模型。
+  - **不放 Haiku**：Haiku 在 Claude Code 版是因為它是原生子代理才加入。到了 Codex，這個位置應該由原生的 GPT-6 Luna 承擔；Luna 太久沒更新，所以暫時不設這個等級的原生子代理。
+  - **Fable 不當交付前的審查者**：Claude Code 版把高頻的審查交給 Sol，是因為 Sol 最擅長審查、成本也最低。Fable 是 SOTA 模型，不是審查特化，而且昂貴。
+  - **原生子代理不寫委派紀錄**（採 Astra 的建議）：原生子代理的結果直接回到主代理；`spawn_agent` 不能替單次呼叫放寬沙箱，寫紀錄失敗不該讓可用的結果作廢。只有經 CLI 呼叫的 advisor 與 subagent 存 brief、輸出與 `outcomes.md`，位置與格式和 Claude Code 版相同。
+- **主代理依上述理由做的決定（使用者尚未逐項確認）**：
+  - **Sol 的列加上「要 merge 的程式碼交付前的審查」**：Sol 在 Codex 是原生子代理，審查的專長與成本優勢都還在；入口句的交付前檢查點也需要一列來承接（Opus 也提出）。
+  - **不設 `delegate-claude`**：審查歸 Sol、Haiku 不放之後，沒有一項工作有依據顯示 Claude 的模型比原生子代理更適合。Claude 只以 advisor 的身分加入（Fable medium），與 12/10「Fable 維持只當 advisor」一致。呼叫方式已實測，要加列時可直接沿用：`claude -p --model <model> --effort <effort>`，brief 由 stdin 傳入；實測中不加權限旗標時寫檔與 `touch` 被拒絕（結果取決於 Claude Code 的權限設定），加 `--permission-mode bypassPermissions` 後才成功。
+  - **advisor 用 Fable medium**：與 Claude Code 版 Opus 主代理問的 advisor 相同；advisor 是低頻的用途。
+- **採納的 advisor 意見**（Astra medium 經 `codex exec`、Opus high 經 Agent tool，同一份 brief）：
+  - 經 CLI 呼叫的子代理會讀到它自己 harness 的全域指令（回覆語言、不問就 commit、主動委派）。brief 要寫明自己完成、不改檔案（advisor）或把 commit 留給主代理（worker）。
+  - 失敗的判斷由「`<out>` 是空的」改成「exit status 非 0 或 `<out>` 是空的」：stderr 也導到 `<out>`，登入或額度錯誤會讓它不是空的。
+  - `agy` 的指令帶 `--dangerously-skip-permissions`，advisor 的唯讀只靠 brief 約束，skill 照實寫明。
+  - 沙箱中的 session 要求讓該指令跳出沙箱執行；被拒絕時照「worker 無法使用」處理。
+  - 巢狀委派只沿用主 skill 的名冊：新開的原生子代理看不到使用者載入的附加 skill。
+- **沒採納**：
+  - 等待長時間指令的寫法（Opus：`nohup` 加輪詢；Astra：`write_stdin` 輪詢）：實測 Astra 不需要指示就會用 `exec_command` 的 session 加 `write_stdin` 等到指令結束，所以不寫。
+  - 「只查核你採納的審查意見」與驗收規則衝突（Astra）、批次先試跑一份、writer 執行期間不改它的範圍、平行 writer 各用一個 git worktree、brief 要求在開頭說明失敗且不捏造（Claude Code 版的規則）：為了簡短沒有搬過來。`delegate-agy` 的長時間優化仍要求獨立的 worktree。
+- **Sol 審查**（修改後、commit 前，`codex exec -s read-only`）：採納 4 點。搭建前的分歧在離席模式由主代理決定，原本只寫在 Away mode，Consult advisors 補上一句；紀錄檔名重複時 stem 加 `-2`、`-3`；README 不再把 advisor 寫成唯讀（`agy` 的唯讀只靠 brief）；README 的幾處細節。沒採納：把 Sol 審查由名冊的適用工作改成交付前的必要步驟（Claude Code 版 12/15 同樣沒採納，名冊由主代理判斷；實測中 Astra 有送審）、「優先用 Sol」限定在原生子代理、改用其他中文用詞（沿用 Claude Code 版 README 的用詞）。
+- **Carbon 沒有問到**：使用者要求再問 Carbon，但 aruru-x3d 上 `agy` 的憑證已過期（`agy login --status`：saved credentials are expired or revoked），不是額度問題。重新登入後補問。
+- **沒選的方案**：
+  - 每個 harness 一個 skill、角色用參數選：沒選的那張表仍在 context 裡。
+  - 把紀錄規則寫在主 skill：主 skill 每次委派都會載入，原生子代理又不寫紀錄；所以放在三個附加 skill，各重複兩句。
+
+## 實測（2026-12-16，codex-cli 0.178.0、Claude Code 2.1.348，aruru-x3d）
+
+- **沙箱**：`codex exec -s workspace-write` 中，`claude -p` 連不上 API、`~/.claude` 唯讀；`agy` 寫不了 `~/.gemini`，也開不了本機 socket。`-s danger-full-access` 中 `claude -p` 正常。使用者經 T3 Code 開的 Codex session 都是 `danger-full-access`。
+- **`claude -p` 的權限**：不加旗標時讀檔成功，寫檔與 `touch` 被拒絕；加 `--permission-mode bypassPermissions` 後都成功。
+- **附加 skill 的載入**（`codex exec`，專案層的 `.agents/skills`）：同一則訊息寫 `$delegate-claude $advisor-claude`，兩個 skill 的內容都自動附上，主代理再自己開啟 `delegate`；沒有被點名、設了 `allow_implicit_invocation: false` 的 skill 不在可用清單裡。
+- **安裝後的端到端測試**（`codex exec -m gpt-6.3-astra`、`medium`、`-s danger-full-access`，同一支 15 行的 `budget.py`，各一次）：
+  - 沒有載入附加 skill，加一個參數和測試、說明之後要 merge：主代理自己實作，交付前用 `collaboration.spawn_agent`（`gpt-6.2-sol`、`medium`、`fork_turns: "none"`）送審，子代理的 session 紀錄確認跑的是 `gpt-6.2-sol`。可用 skill 清單只有 `delegate`，沒有三個附加 skill。
+  - `$advisor-claude` 加新設計（改版成可安裝的 CLI 套件）：自行載入 `delegate`，寫設計草案後用 `claude -p --model fable --effort medium` 問 Fable，brief、輸出與 `outcomes.md` 都在紀錄資料夾，brief 寫了「自己回答、不改檔案」。Fable 沒有提出分歧，主代理採納建議後直接搭建。沒有測到有分歧時是否停下來等使用者。
+  - `$advisor-claude` 加「我要去睡了。有問題就詢問其他代理的第二意見。」，任務留兩個未決問題（匯出格式、`legacy/` 要不要刪）：問 Fable 後沒有停下來，做完並在報告列出代替使用者做的兩個決定與 Fable 的立場。
+- **沒有測**：`delegate-agy`、`advisor-agy`（`agy` 未登入；指令沿用 Claude Code 版測過的寫法）、同時載入兩個 advisor 且意見分歧、沙箱 session 中要求跳出沙箱的流程、互動模式（T3 Code、TUI）裡輸入 `$名稱`、自動壓縮後附加 skill 是否還在、離席模式在使用者下一則訊息後是否結束。
+
+## 待觀察
+
+- Sol 的交付前審查：發現被採納的比例、每次交付多花的時間與額度。
+- 使用者是否每個 session 都載入 `$advisor-*`；Fable 的意見對 Astra 主代理是否有用。
+- Claude 的模型有沒有一項工作明顯比原生子代理適合，足以設 `delegate-claude`。
