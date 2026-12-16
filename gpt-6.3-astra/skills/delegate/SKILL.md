@@ -38,4 +38,4 @@ Rows without their own Run section use native collaboration tools. For `collabor
 
 Give each worker the objective, relevant context, constraints, and acceptance checks. Assign disjoint write scopes for parallel edits. Ask for evidence that the coordinator can verify, such as file locations or test results.
 
-The coordinator verifies each result against its acceptance checks and integrates the work. If a check fails, clarify the specific issue, choose a better-suited worker, or take over. If a worker is unavailable, tell the user once, then use another worker that meets the requirements or complete the task directly.
+The coordinator verifies each result against its acceptance checks and integrates the work. If a check fails, clarify the specific issue, choose a better-suited worker, or take over. If a worker or advisor is unavailable, tell the user once, then use another worker that meets the requirements or complete the task directly.

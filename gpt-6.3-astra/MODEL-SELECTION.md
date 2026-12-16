@@ -35,7 +35,11 @@
   - 等待長時間指令的寫法（Opus：`nohup` 加輪詢；Astra：`write_stdin` 輪詢）：實測 Astra 不需要指示就會用 `exec_command` 的 session 加 `write_stdin` 等到指令結束，所以不寫。
   - 「只查核你採納的審查意見」與驗收規則衝突（Astra）、批次先試跑一份、writer 執行期間不改它的範圍、平行 writer 各用一個 git worktree、brief 要求在開頭說明失敗且不捏造（Claude Code 版的規則）：為了簡短沒有搬過來。`delegate-agy` 的長時間優化仍要求獨立的 worktree。
 - **Sol 審查**（修改後、commit 前，`codex exec -s read-only`）：採納 4 點。搭建前的分歧在離席模式由主代理決定，原本只寫在 Away mode，Consult advisors 補上一句；紀錄檔名重複時 stem 加 `-2`、`-3`；README 不再把 advisor 寫成唯讀（`agy` 的唯讀只靠 brief）；README 的幾處細節。沒採納：把 Sol 審查由名冊的適用工作改成交付前的必要步驟（Claude Code 版 12/15 同樣沒採納，名冊由主代理判斷；實測中 Astra 有送審）、「優先用 Sol」限定在原生子代理、改用其他中文用詞（沿用 Claude Code 版 README 的用詞）。
-- **Carbon 沒有問到**：使用者要求再問 Carbon，但 aruru-x3d 上 `agy` 的憑證已過期（`agy login --status`：saved credentials are expired or revoked），不是額度問題。重新登入後補問。
+- **Carbon 的意見**（`agy` 重新登入後補問，看的是修改後的檔案）：
+  - 同意不設 `delegate-claude`：Opus high 在 Frontier Code 2.0、Terminal-Bench、GDP.pdf 都不高於原生的 Sol 或 Astra medium，成本較高；Fable 明顯領先的是知識類（AA-Omniscience、HLE-Diamond），這已由 `$advisor-claude` 涵蓋。
+  - 採納：「worker 無法使用」的規則補上 advisor。
+  - 沒採納：`agy` 的 brief 改成 `-p "Read the brief at <path> and follow it."`（現行寫法當天兩次實測都正常）；原生子代理會讀到全域指令而自行 commit 或重複送審，建議 brief 寫明把 commit 與交付前審查留給主代理（為了簡短先不寫，列入待觀察）；「優先用 Sol」限定在 Sol 與 Astra 之間（Sol 審查也提過）；detached 執行與失敗判斷衝突（實測 Astra 自己把 exit status 寫進檔案再等待）。
+  - `agy` 沒有實測過的唯讀模式（`--mode plan`、`--sandbox`、`--settings` 的 deny 規則都未驗證），advisor 維持現行指令。
 - **沒選的方案**：
   - 每個 harness 一個 skill、角色用參數選：沒選的那張表仍在 context 裡。
   - 把紀錄規則寫在主 skill：主 skill 每次委派都會載入，原生子代理又不寫紀錄；所以放在三個附加 skill，各重複兩句。
@@ -49,10 +53,13 @@
   - 沒有載入附加 skill，加一個參數和測試、說明之後要 merge：主代理自己實作，交付前用 `collaboration.spawn_agent`（`gpt-6.2-sol`、`medium`、`fork_turns: "none"`）送審，子代理的 session 紀錄確認跑的是 `gpt-6.2-sol`。可用 skill 清單只有 `delegate`，沒有三個附加 skill。
   - `$advisor-claude` 加新設計（改版成可安裝的 CLI 套件）：自行載入 `delegate`，寫設計草案後用 `claude -p --model fable --effort medium` 問 Fable，brief、輸出與 `outcomes.md` 都在紀錄資料夾，brief 寫了「自己回答、不改檔案」。Fable 沒有提出分歧，主代理採納建議後直接搭建。沒有測到有分歧時是否停下來等使用者。
   - `$advisor-claude` 加「我要去睡了。有問題就詢問其他代理的第二意見。」，任務留兩個未決問題（匯出格式、`legacy/` 要不要刪）：問 Fable 後沒有停下來，做完並在報告列出代替使用者做的兩個決定與 Fable 的立場。
-- **沒有測**：`delegate-agy`、`advisor-agy`（`agy` 未登入；指令沿用 Claude Code 版測過的寫法）、同時載入兩個 advisor 且意見分歧、沙箱 session 中要求跳出沙箱的流程、互動模式（T3 Code、TUI）裡輸入 `$名稱`、自動壓縮後附加 skill 是否還在、離席模式在使用者下一則訊息後是否結束。
+  - `$advisor-agy` 加同一個新設計，要求動工前先列出設計與 advisor 的意見：問 Carbon 後列出採納的 8 點和 2 個分歧（子指令要不要合併、要不要自動讀專案設定檔），停在設計階段等使用者決定，沒有寫程式。
+  - `$delegate-agy`，把一個函式的效能優化交給 agy：建立獨立的 git worktree，用 `--print-timeout 0` detached 啟動 Neon，PID 與 exit status 各寫進檔案，等它結束後自己重跑驗收（結果相同、時間下降）再整合並 commit。
+- **沒有測**：同時載入兩個 advisor 且意見分歧、影音判斷的委派、跑好幾小時的優化、沙箱 session 中要求跳出沙箱的流程、互動模式（T3 Code、TUI）裡輸入 `$名稱`、自動壓縮後附加 skill 是否還在、離席模式在使用者下一則訊息後是否結束。
 
 ## 待觀察
 
 - Sol 的交付前審查：發現被採納的比例、每次交付多花的時間與額度。
 - 使用者是否每個 session 都載入 `$advisor-*`；Fable 的意見對 Astra 主代理是否有用。
 - Claude 的模型有沒有一項工作明顯比原生子代理適合，足以設 `delegate-claude`。
+- 原生子代理是否因為全域指令而自行 commit，或對自己寫的程式碼再送一次 Sol 審查。
