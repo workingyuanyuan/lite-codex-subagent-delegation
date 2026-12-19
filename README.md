@@ -4,11 +4,11 @@
 
 目前的版本是 `gpt-6.3-astra`：GPT-6.3 Astra 主代理負責全局決策、整合與驗收，推理強度由使用者選擇。
 
-主 skill `delegate` 只用 Codex 的原生子代理，不依賴其他 harness。其他 harness 的模型由使用者在 session 中輸入附加 skill 的名稱開放，主代理無法自行載入。附加 skill 依 harness 和角色各一個：
+主 skill `delegate` 只用 Codex 的原生子代理，不依賴其他 harness。要使用其他 harness 的模型，請在 session 中明確點名對應的附加 skill。附加 skill 依 harness 和角色各一個：
 
 | | Subagents：接委派的工作 | Advisor：給第二意見 |
 | --- | --- | --- |
-| Codex（原生子代理） | 主 skill `delegate`，一律可用 | 不設 |
+| Codex（原生子代理） | 主 skill `delegate` | 不設 |
 | Claude Code CLI | `$delegate-claude` | `$advisor-claude` |
 | Antigravity CLI `agy`（Gemini） | `$delegate-agy` | `$advisor-agy` |
 
@@ -48,14 +48,15 @@ gpt-6-astra/                    之前的版本
 - [benchmarks.md](gpt-6.3-astra/skills/delegate/references/benchmarks.md)：Sol 與 Astra 的評測與成本比較。
 - [delegate-claude/SKILL.md](gpt-6.3-astra/skills/delegate-claude/SKILL.md)、[delegate-agy/SKILL.md](gpt-6.3-astra/skills/delegate-agy/SKILL.md)：subagents 的名冊列與 CLI 呼叫方式，其餘規則沿用 `delegate`。
 - [advisor-claude/SKILL.md](gpt-6.3-astra/skills/advisor-claude/SKILL.md)、[advisor-agy/SKILL.md](gpt-6.3-astra/skills/advisor-agy/SKILL.md)：advisor 的名冊列與 CLI 呼叫方式，規則在 `delegate` 的 Consult advisors 與 Away mode 兩節。
-- 各附加 skill 的 `agents/openai.yaml`：把 `allow_implicit_invocation` 設為 `false`，skill 不進主代理的 context，只有使用者輸入 `$名稱` 才載入。
+- 各附加 skill 的 `agents/openai.yaml`：把 [`allow_implicit_invocation`](https://learn.chatgpt.com/docs/build-skills) 設為 `false`，讓 Codex 跳過自動載入，保留 `$名稱` 明確呼叫。
 - [MODEL-SELECTION.md](gpt-6.3-astra/MODEL-SELECTION.md)：名冊與結構的決定、理由與實測紀錄。只在升級 skill 時讀，不安裝。
 
 ## 前置需求
 
-- 主 skill 只需要 Codex（已驗證 codex-cli 0.178.0）。
+- 主 skill 需要 Codex 開啟原生子代理，且帳號能使用要指派的模型（已在 codex-cli 0.178.0 實測交辦）。在 codex-cli 0.179.0 可用 `codex exec --subagents` 為新的本機對話開啟子代理。使用舊版工具選擇機制時，`features.multi_agent=false` 仍可能停用子代理。
 - `delegate-claude`、`advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`（已驗證 1.5.32）。
-- `claude` 和 `agy` 需要網路，也要寫入使用者的家目錄，在 Codex 的沙箱（`workspace-write`、`read-only`）裡無法執行。用附加 skill 的 session 要以 full access 執行，或在主代理要求時核准該指令跳出沙箱；`codex exec` 預設沒有人能核准，請加上 `-s danger-full-access`。
+- `claude` 和 `agy` 需要網路，也要寫入使用者的家目錄。若沙箱擋住這些操作，可在主代理要求時核准該指令跳出沙箱。`codex exec` 預設無人核准，僅在已隔離且可信任的環境考慮用 `-s danger-full-access` 解除整個 session 的沙箱限制。
+- Advisor 的「只回答、不改檔」是交辦要求。`agy` 的指令會自動核准工具請求，`claude -p` 能否寫檔則取決於 [Claude Code 權限設定](https://code.claude.com/docs/en/permissions)。需要強制唯讀時，請在執行環境限制寫入。
 
 ## 手動安裝
 
@@ -88,6 +89,22 @@ Before delivering a design or merge-bound code, and whenever delegating would sa
 $delegate 請說明你讀取的 SKILL.md 路徑，以及各模型適合的任務。
 ```
 
+要確認子代理真的能執行，再試一次小任務：
+
+```text
+$delegate 請派一個原生子代理完成以下任務，並回報交辦參數和子代理的答案。
+子代理的任務是數出 red blue red green 中有幾個不同的單字，並列出這些單字。請子代理自己完成，不用工具、不改檔案、不再交辦。
+```
+
+預期主代理用 `model=gpt-6.2-sol`、`reasoning_effort=medium`、`fork_turns=none` 交辦，子代理回傳 3 個單字（red、blue、green）。
+
+用 codex-cli 0.179.0 驗收時，可在 Git 專案裡執行 `codex exec --subagents --json -m gpt-6.3-astra '…'`，把單引號裡的省略號換成上面的提示。檢查 `item.completed` 事件中的 `item`：
+
+- `tool` 為 `spawn_agent`、`status` 為 `completed`，表示成功啟動子代理。
+- `type` 為 `sub_agent_activity`、`kind` 為 `completed`，表示子代理完成工作。
+
+這些事件沒有列出三個交辦參數。要核對參數，請查看支援顯示工具輸入的客戶端中 `collaboration.spawn_agent` 的呼叫內容。
+
 ## 使用附加 skill
 
 在 session 中輸入名稱，通常放在 session 開頭：
@@ -96,7 +113,7 @@ $delegate 請說明你讀取的 SKILL.md 路徑，以及各模型適合的任務
 $advisor-claude
 ```
 
-可以在同一則訊息寫多個，例如 `$advisor-claude $advisor-agy`（同一則訊息載入兩個附加 skill 已在 `codex exec` 實測）。載入後，這些模型加入主代理的名冊，主代理依自己的判斷使用。沒有載入時，主代理只用主 skill 的名冊，也看不到附加 skill 的名稱與說明。
+可以在同一則訊息寫多個，例如 `$advisor-claude $advisor-agy`。載入後，這些模型加入主代理的名冊。未點名的附加 skill 在 `codex exec` 的初始技能清單中不會出現。從 Bash 或 PowerShell 傳入提示時，請用單引號包住整段提示，保留 `$` 字元。
 
 載入 advisor 之後，新專案、新功能或改版開始搭建前，主代理會平行詢問名冊中所有 advisor（brief 要求只回答、不改檔案），把採納點與分歧呈報使用者，分歧由使用者決定後才動工（離席模式除外）。
 
@@ -118,7 +135,11 @@ $advisor-claude
 - 只有做了就無法復原的步驟，以及需要使用者才有的東西（例如登入）的步驟留給使用者，其餘照做。
 - 主代理在最後的報告列出每個代替使用者做的決定：問題、各 advisor 的立場、選擇與理由。
 
-要有 advisor 可問，先輸入 `$advisor-*` 再說自己要離開；離席模式本身不會載入附加 skill。
+離席模式本身不會載入附加 skill。要問 advisor，請點名已安裝的 `$advisor-claude` 或 `$advisor-agy`。`$advisor-*` 不會展開。要同時詢問兩位，可以這樣寫：
+
+```text
+$advisor-claude $advisor-agy 我要去睡了。有問題就詢問兩位 advisor。
+```
 
 ## 委派策略
 
@@ -131,7 +152,9 @@ $advisor-claude
 
 Sol 能達到品質要求時優先用 Sol；Astra 的能力能明顯提升成果時才用 Astra。依據見[評測與成本比較](gpt-6.3-astra/skills/delegate/references/benchmarks.md)。
 
-`delegate-claude`（`claude -p`）：
+`delegate-claude` 和 `advisor-claude` 用 `claude -p` 的[模型別名](https://code.claude.com/docs/en/model-config#model-aliases)。下表列出選型時的版本，實際版本會隨供應商、設定和時間改變。
+
+`delegate-claude`：
 
 | 模型 | 推理強度 | 適用工作 |
 | --- | --- | --- |

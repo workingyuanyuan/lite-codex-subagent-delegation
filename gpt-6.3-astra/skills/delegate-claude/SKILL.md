@@ -16,7 +16,8 @@ Save the brief as `<YYYYMMDD-HHMMSS>-<model>.brief.md` in `<home>/.local/state/d
 
 `claude -p --model <model> --effort <effort> [--permission-mode bypassPermissions]`, brief on stdin, stdout and stderr to `<out>`.
 
-- Add `--permission-mode bypassPermissions` for a worker that edits files or runs commands that change state; without it the worker reads only.
+- For read-only work, say so in the brief. Omitting `--permission-mode` leaves Claude Code's configured permissions in effect.
+- Use `--permission-mode bypassPermissions` only for authorized changes in an isolated environment where skipping permission prompts is acceptable.
 - Claude Code needs network access and writes under the user's home directory. In a sandboxed session, request to run the command outside the sandbox.
 - Claude Code follows its own global instructions. State in the brief that the worker does the work itself and leaves commits to the coordinator.
 - A nonzero exit status or an empty `<out>` means the run failed.
