@@ -16,7 +16,7 @@ Save the brief as `<YYYYMMDD-HHMMSS>-<model>.brief.md` in `<home>/.local/state/d
 `claude -p --model <model> --effort <effort>`, brief on stdin, stdout and stderr to `<out>`.
 
 - Claude Code needs network access and writes under the user's home directory. In a sandboxed session, request to run the command outside the sandbox.
-- Claude Code follows its own global instructions. State in the brief that the advisor answers by itself and leaves every file unchanged.
+- Claude Code follows its own instructions and permissions, which may allow edits. State in the brief that the advisor answers by itself and leaves every file unchanged.
 - A nonzero exit status or an empty `<out>` means the run failed.
 
 After integrating, append one line to `outcomes.md` in that directory: time, your model, advisor, what you adopted or rejected.
