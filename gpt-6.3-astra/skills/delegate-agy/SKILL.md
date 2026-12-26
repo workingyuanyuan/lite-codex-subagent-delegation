@@ -7,7 +7,7 @@ Load the delegate skill if you have not, and add this row to its roster.
 
 | Model ID | Reasoning effort | Task fit |
 | --- | --- | --- |
-| `gemini-4-neon-medium` | in ID | Audio or video judgment: pacing, audio–picture sync, defects, non-speech sound, rating against a spec. Performance and size optimization. |
+| `gemini-helium-medium` | in ID | Audio or video judgment: pacing, audio–picture sync, defects, non-speech sound, rating against a spec. |
 
 ## Run
 
@@ -18,6 +18,5 @@ Save the brief as `<YYYYMMDD-HHMMSS>-<model>.brief.md` in `<home>/.local/state/d
 - agy needs network access and writes under the user's home directory. In a sandboxed session, request to run the command outside the sandbox.
 - State in the brief that the worker does the work itself and leaves commits to the coordinator.
 - A nonzero exit status or an empty `<out>` means the run failed.
-- An optimization run can take hours: give it its own git worktree, use `--print-timeout 0`, start it detached, and record its PID and exit status.
 
 After integrating, append one line to `outcomes.md` in that directory: time, your model, worker, what you adopted or rejected, acceptance result.

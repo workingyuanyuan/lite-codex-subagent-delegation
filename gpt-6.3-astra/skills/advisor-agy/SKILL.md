@@ -7,7 +7,7 @@ Load the delegate skill if you have not, and add this row to its roster.
 
 | Model ID | Reasoning effort | Task fit |
 | --- | --- | --- |
-| `gemini-4-carbon-medium` | in ID | Advisor. |
+| `gemini-4-neon-medium` | in ID | Advisor. Also performance and size optimization advice. |
 
 ## Run
 

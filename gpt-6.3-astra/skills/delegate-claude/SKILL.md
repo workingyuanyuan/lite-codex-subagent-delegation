@@ -7,7 +7,7 @@ Load the delegate skill if you have not, and add these rows to its roster.
 
 | Model ID | Reasoning effort | Task fit |
 | --- | --- | --- |
-| `opus` | `high` | Meticulous, verifiable engineering where a missed detail is costly and step-by-step iteration pays off. State the scope limit in the brief; it tends to widen the scope. |
+| `opus` | `high` | Meticulous, verifiable engineering where a missed detail is costly and step-by-step iteration pays off. State the scope limit in the brief. |
 | `fable` | `medium` | Breaking a deadlock: unconventional approaches, several alternative solutions, and creative, visual, or architectural leaps. A ship-or-iterate verdict on code that is already good enough. Check the small details of its work. |
 
 ## Run

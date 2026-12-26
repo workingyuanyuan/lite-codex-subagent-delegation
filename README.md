@@ -54,7 +54,7 @@ gpt-6-astra/                    之前的版本
 ## 前置需求
 
 - 主 skill 需要 Codex 開啟原生子代理，且帳號能使用要指派的模型（已在 codex-cli 0.178.0 實測交辦）。在 codex-cli 0.179.0 可用 `codex exec --subagents` 為新的本機對話開啟子代理。使用舊版工具選擇機制時，`features.multi_agent=false` 仍可能停用子代理。
-- `delegate-claude`、`advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`（已驗證 1.5.32）。
+- `delegate-claude`、`advisor-claude` 需要已登入的 [Claude Code](https://claude.com/claude-code)（已驗證 2.1.348）；`delegate-agy`、`advisor-agy` 需要已登入的 [Antigravity CLI](https://antigravity.google/docs/cli/reference/) `agy`（已驗證 1.6.4）。
 - `claude` 和 `agy` 需要網路，也要寫入使用者的家目錄。若沙箱擋住這些操作，可在主代理要求時核准該指令跳出沙箱。`codex exec` 預設無人核准，僅在已隔離且可信任的環境考慮用 `-s danger-full-access` 解除整個 session 的沙箱限制。
 - Advisor 的「只回答、不改檔」是交辦要求。`agy` 的指令會自動核准工具請求，`claude -p` 能否寫檔則取決於 [Claude Code 權限設定](https://code.claude.com/docs/en/permissions)。需要強制唯讀時，請在執行環境限制寫入。
 
@@ -152,26 +152,26 @@ $advisor-claude $advisor-agy 我要去睡了。有問題就詢問兩位 advisor�
 
 Sol 能達到品質要求時優先用 Sol；Astra 的能力能明顯提升成果時才用 Astra。依據見[評測與成本比較](gpt-6.3-astra/skills/delegate/references/benchmarks.md)。
 
-`delegate-claude` 和 `advisor-claude` 用 `claude -p` 的[模型別名](https://code.claude.com/docs/en/model-config#model-aliases)。下表列出選型時的版本，實際版本會隨供應商、設定和時間改變。
+`delegate-claude` 和 `advisor-claude` 用 `claude -p` 的[模型別名](https://code.claude.com/docs/en/model-config#model-aliases)。下表列出參考的版本，實際版本會隨供應商、設定和時間改變。
 
 `delegate-claude`：
 
 | 模型 | 推理強度 | 適用工作 |
 | --- | --- | --- |
-| `opus`（Claude Opus 5.5） | `high` | 漏掉細節代價高、可驗證、適合逐步迭代的細緻工程；brief 要寫明範圍上限，因為它容易把範圍越做越大 |
+| `opus`（Claude Opus 5.6） | `high` | 漏掉細節代價高、可驗證、適合逐步迭代的細緻工程；brief 要寫明範圍上限，避免範圍擴大 |
 | `fable`（Claude Fable 5.2） | `medium` | 打破卡關：跳脫框架的做法、多個替代方案、創意、視覺或架構上的突破；程式碼已經夠好時，判斷放行或再迭代；它的小細節要再檢查 |
 
 `delegate-agy`：
 
 | 模型 | 推理強度 | 適用工作 |
 | --- | --- | --- |
-| `gemini-4-neon-medium` | ID 內 | 影音判斷；效能與體積優化 |
+| `gemini-helium-medium` | ID 內 | 影音判斷，例如節奏、影音同步與環境音 |
 
 Advisor（各由一個附加 skill 提供，只回答問題，不接實作）：
 
 | 附加 skill | 模型 | 推理強度 |
 | --- | --- | --- |
 | `advisor-claude` | Claude Fable 5.2（`claude -p --model fable --effort medium`） | `medium` |
-| `advisor-agy` | `gemini-4-carbon-medium` | ID 內 |
+| `advisor-agy` | `gemini-4-neon-medium`（也提供效能與體積優化建議） | ID 內 |
 
 主代理與原生子代理都可依任務需要繼續委派，沿用主 skill 的名冊與固定的 `medium`。平行修改分配各自負責的範圍，主代理負責最終驗收與整合。結果不足時，依具體失敗原因補充指示、改派更合適的 worker 或接手；某個 worker 無法使用時，主代理告知使用者一次後繼續。使用者指示優先於 skill 指引。

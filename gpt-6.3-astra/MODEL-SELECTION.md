@@ -9,6 +9,14 @@
 - 跨 harness 的名冊列依模型的專長與成本決定，不是為了讓每個 harness 都有一列。
 - 成本看額度，不看價格。
 
+## 更新 Gemini 分工與 Opus 版本（2026-12-27）
+
+參照 [Claude Code 版 Opus 5.6 的選型紀錄](https://github.com/workingyuanyuan/lite-claude-subagent-delegation/blob/e9e99bf36ec0eea74247272b10a9a2e3e7c63ab9/claude-opus-5-6/MODEL-SELECTION.md)（12/20 至 12/23）。下方 12/16 的紀錄保留當時的配置。
+
+- `delegate-agy` 由 Helium medium 接手影音判斷。過去兩個優化成功案例都來自 Neon，改由 `advisor-agy` 的 Neon medium 接替 Carbon，提供第二意見與效能、體積優化建議。兩者都不接優化實作，移除長時間執行優化的指示。
+- `delegate-claude` 沿用 `opus` 別名與 high，README 的參考版本更新為 5.6。限制工作範圍的提醒來自 5.5 的經驗。
+- 用 `agy` 1.6.4 的 `models` 確認兩個 ID，並各呼叫一次。Helium 在 3 秒測試音中指出約 1.0 到 1.8 秒的靜音（設定為第 1 到 2 秒）。Neon 建議用集合加快重複查詢，並指出額外空間為 O(n)。
+
 ## 依 harness 與角色拆分（2026-12-16）
 
 - **狀況**：skill 只有原生的 Sol、Astra 兩列，沒有 advisor，也叫不到其他 harness 的模型。使用者要求比照 Claude Code 版，拆成主 skill 加上依 harness、依角色區分的附加 skill，主代理是 GPT-6.3 Astra。
